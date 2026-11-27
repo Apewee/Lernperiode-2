@@ -68,6 +68,17 @@ Lernpacket hausaufgabe:
 - simples .NET script schreiben welches den kompletten Sportresultats-Notifier einmal durchlauft
 (File name ist : SportsNotifier.cs)
 
+**27.11.2026**
+Ich habe das erste Arbeitspaket aus `Arbeitspakete.md` umgesetzt: Die Sportarten, URLs und Email-Adressen stehen jetzt in einer `appsettings.json` statt im Code. Der Notifier liest diese Datei beim Start mit `JsonSerializer` ein. Wenn ich ein neues Spiel hinzufügen will, muss ich nur die JSON-Datei ändern und nicht mehr das Programm neu kompilieren.
+
+Lernpackete für nächstesmal:
+- Resultate aus dem HTML lesen ohne Regex (HtmlAgilityPack)
+- Config-Datei mit Spielplätzen füllen die wirklich funktionieren
+
+Lernpacket hausaufgabe:
+- simples .NET script schreiben welches Einstellungen aus einer JSON-Datei liest
+(File name ist : SportsNotifierMitConfig.cs)
+
 ---
 
 ## Projektstatus
@@ -90,7 +101,13 @@ Der Notifier folgt nun einem sauberen Ablauf:
 4. Alle Ergebnisse sammeln und eine Email mit allen Ergebnissen senden
 5. Fehlerbehandlung pro Sportart verhindert einen totalen Absturz
 
+### SportsNotifierMitConfig.cs — Konfiguration ausgelagert (AP1)
+- **appsettings.json**: Sportarten, URLs, Regex-Muster und Email-Einstellungen sind jetzt in einer Datei
+- **JsonSerializer**: liest die Datei beim Start ein — neue Spiele ohne Neu-Kompilieren
+- **Alte Datei bleibt**: `SportsNotifier.cs` bleibt als Referenz erhalten
+
 ### Offene Punkte aus den Lernnotizen
+- [x] Konfiguration auslagern (`appsettings.json`) — erledigt am 27.11.2026
 - [ ] Timer/Cron für regelmässige Ausführung hinzufügen (`Regelmässig automatisch laufen lassen`)
 - [ ] Regex-Muster für spezifische Sport-Websites erweitern (`Mehrere Spiele unterstützen`)
 
