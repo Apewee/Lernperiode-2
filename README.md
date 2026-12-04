@@ -83,12 +83,17 @@ Lernpacket hausaufgabe:
 Ich habe meinen Code analysieren lassen und dabei Fehler gefunden: Bei einigen Dateien fehlte `using MailKit.Security;` und die Regex hat HTML-Tags mitgelesen. Danach habe ich alles in eine Windows-Forms-App zusammengefasst. Sie ist im schwarz-weissen Stil gemacht und man kann Sportarten direkt im Fenster hinzufügen und speichern. Ausserdem gibt es jetzt einen Timer, der automatisch alle X Minuten Resultate holt und per Email schickt.
 
 Lernpackete für nächstesmal:
-- Eine echte Sportseite finden und die URL eintragen
-- Resultate mit HtmlAgilityPack statt Regex lesen
+- Eine echte Sportseite oder eine kostenlose Sport-API (z. B. TheSportsDB) finden und in der App eintragen
+- Resultate mit HtmlAgilityPack aus dem HTML lesen statt mit Regex (AP2)
+- Ein xUnit-Testprojekt erstellen und die Methode `ParseResult` mit 3 Beispielen testen (AP4)
 
 Lernpacket hausaufgabe:
 - simples .NET script schreiben welches den Notifier als Windows-Forms-App mit Timer umsetzt
 (File name ist : SportsNotifierForms.cs)
+
+Lernpacket hausaufgabe für nächstesmal:
+- simples .NET script schreiben welches mit HtmlAgilityPack ein Resultat aus einem HTML-String liest
+(File name ist : ParseMitHtmlAgilityPack.cs)
 
 ---
 
