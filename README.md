@@ -79,6 +79,17 @@ Lernpacket hausaufgabe:
 - simples .NET script schreiben welches Einstellungen aus einer JSON-Datei liest
 (File name ist : SportsNotifierMitConfig.cs)
 
+**04.12.2026**
+Ich habe meinen Code analysieren lassen und dabei Fehler gefunden: Bei einigen Dateien fehlte `using MailKit.Security;` und die Regex hat HTML-Tags mitgelesen. Danach habe ich alles in eine Windows-Forms-App zusammengefasst. Sie ist im schwarz-weissen Stil gemacht und man kann Sportarten direkt im Fenster hinzufügen und speichern. Ausserdem gibt es jetzt einen Timer, der automatisch alle X Minuten Resultate holt und per Email schickt.
+
+Lernpackete für nächstesmal:
+- Eine echte Sportseite finden und die URL eintragen
+- Resultate mit HtmlAgilityPack statt Regex lesen
+
+Lernpacket hausaufgabe:
+- simples .NET script schreiben welches den Notifier als Windows-Forms-App mit Timer umsetzt
+(File name ist : SportsNotifierForms.cs)
+
 ---
 
 ## Projektstatus
@@ -108,7 +119,7 @@ Der Notifier folgt nun einem sauberen Ablauf:
 
 ### Offene Punkte aus den Lernnotizen
 - [x] Konfiguration auslagern (`appsettings.json`) — erledigt am 27.11.2026
-- [ ] Timer/Cron für regelmässige Ausführung hinzufügen (`Regelmässig automatisch laufen lassen`)
+- [x] Timer für regelmässige Ausführung hinzufügen — erledigt am 04.12.2026 (Windows-Forms-App)
 - [ ] Regex-Muster für spezifische Sport-Websites erweitern (`Mehrere Spiele unterstützen`)
 
 Die individuellen Lerndateien (`FetchSportsPage.cs`, `ParseResult.cs`, `SendEmail.cs`, `SendResultEmail.cs`) bleiben als Referenz für den schrittweisen Lernweg erhalten.
