@@ -1,17 +1,6 @@
-#:package MailKit@4.8.0
-#:property TargetFramework=net10.0-windows
-#:property UseWindowsForms=true
-#:property OutputType=WinExe
-
-using System.Drawing;
-using System.Net;
 using System.Runtime.InteropServices;
-using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
-using MailKit.Security;
-using MimeKit;
-using SmtpClient = MailKit.Net.Smtp.SmtpClient;
+using SportsNotifier.Core;
 
 namespace SportsNotifierApp;
 
@@ -24,115 +13,6 @@ static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new MainForm());
-    }
-}
-
-public class Config
-{
-    public List<Sport> Sports { get; set; } = new();
-    public EmailSettings Email { get; set; } = new();
-    public int IntervalMinutes { get; set; } = 30;
-
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
-
-    public static string FilePath => Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-
-    public static Config Load()
-    {
-        if (!File.Exists(FilePath))
-        {
-            var fresh = new Config();
-            fresh.Sports.Add(new Sport { Name = "Football", Url = "https://www.example.com/sports/results1", RegexPattern = Notifier.DefaultPattern });
-            fresh.Sports.Add(new Sport { Name = "Basketball", Url = "https://www.example.com/sports/results2", RegexPattern = Notifier.DefaultPattern });
-            fresh.Save();
-            return fresh;
-        }
-
-        string json = File.ReadAllText(FilePath);
-        return JsonSerializer.Deserialize<Config>(json) ?? new Config();
-    }
-
-    public void Save()
-    {
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Options));
-    }
-}
-
-public class Sport
-{
-    public string Name { get; set; } = "";
-    public string Url { get; set; } = "";
-    public string RegexPattern { get; set; } = "";
-}
-
-public class EmailSettings
-{
-    public string From { get; set; } = "no-reply@myapp.com";
-    public string To { get; set; } = "user@example.com";
-    public string SmtpHost { get; set; } = "localhost";
-    public int SmtpPort { get; set; } = 1025;
-}
-
-public static class Notifier
-{
-    public const string DefaultPattern =
-        @"(?<home>[\p{L}.]+(?: [\p{L}.]+)?)\s+(?<hg>\d{1,3})\s*[-:]\s*(?<ag>\d{1,3})\s+(?<away>[\p{L}.]+(?: [\p{L}.]+)?)";
-
-    private static readonly HttpClient Client = CreateClient();
-
-    private static HttpClient CreateClient()
-    {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-        return client;
-    }
-
-    public static async Task<string> FetchResultAsync(Sport sport)
-    {
-        string html = await Client.GetStringAsync(sport.Url);
-        string text = HtmlToText(html);
-        string pattern = string.IsNullOrWhiteSpace(sport.RegexPattern) ? DefaultPattern : sport.RegexPattern;
-        return ParseResult(sport.Name, text, pattern);
-    }
-
-    public static string HtmlToText(string html)
-    {
-        string noScripts = Regex.Replace(html, @"<(script|style)[^>]*>.*?</\1>", " ",
-            RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        string noTags = Regex.Replace(noScripts, "<[^>]+>", " ");
-        string decoded = WebUtility.HtmlDecode(noTags);
-        return Regex.Replace(decoded, @"\s+", " ").Trim();
-    }
-
-    public static string ParseResult(string name, string text, string pattern)
-    {
-        var match = Regex.Match(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(2));
-        if (!match.Success)
-            return $"{name}: kein Resultat gefunden";
-
-        if (match.Groups["home"].Success && match.Groups["away"].Success &&
-            match.Groups["hg"].Success && match.Groups["ag"].Success)
-        {
-            return $"{name}: {match.Groups["home"].Value} {match.Groups["hg"].Value} : " +
-                   $"{match.Groups["ag"].Value} {match.Groups["away"].Value}";
-        }
-
-        if (match.Groups.Count >= 3)
-            return $"{name}: {match.Groups[1].Value} - {match.Groups[2].Value}";
-
-        return $"{name}: {match.Value}";
-    }
-
-    public static async Task SendEmailAsync(EmailSettings settings, IEnumerable<string> lines)
-    {
-        var msg = new MimeMessage();
-        msg.From.Add(new MailboxAddress("Notifier", settings.From));
-        msg.To.Add(new MailboxAddress("User", settings.To));
-        msg.Subject = $"Sportresultate - {DateTime.Now:yyyy-MM-dd}";
-        msg.Body = new TextPart("plain") { Text = string.Join(Environment.NewLine, lines) };
-        await smtp.ConnectAsync(settings.SmtpHost, settings.SmtpPort, SecureSocketOptions.StartTlsWhenAvailable);
-        await smtp.SendAsync(msg);
-        await smtp.DisconnectAsync(true);
     }
 }
 
@@ -203,7 +83,7 @@ public class MainForm : Form
         sportsPanel.Controls.Add(MakeTextBox(_txtName, 15, 210));
         sportsPanel.Controls.Add(MakeLabel("URL", 15, 240));
         sportsPanel.Controls.Add(MakeTextBox(_txtUrl, 15, 260));
-        sportsPanel.Controls.Add(MakeLabel("REGEX (leer = Standard)", 15, 290));
+        sportsPanel.Controls.Add(MakeLabel("REGEX (nur HTML, leer = Standard)", 15, 290));
         sportsPanel.Controls.Add(MakeTextBox(_txtRegex, 15, 310));
 
         _btnAdd = MakeButton("[ SETZEN ]", 15, 348, 120, (s, e) => AddOrUpdateSport());
@@ -302,17 +182,20 @@ public class MainForm : Form
         {
             foreach (var sport in _config.Sports)
             {
-                string line;
+                List<string> lines;
                 try
                 {
-                    line = await Notifier.FetchResultAsync(sport);
+                    lines = await Notifier.FetchResultsAsync(sport);
                 }
                 catch (Exception ex)
                 {
-                    line = $"{sport.Name}: FEHLER - {ex.Message}";
+                    lines = new List<string> { $"{sport.Name}: FEHLER - {ex.Message}" };
                 }
-                _lastResults.Add(line);
-                Log(line);
+                foreach (string line in lines)
+                {
+                    _lastResults.Add(line);
+                    Log(line);
+                }
             }
         }
         finally

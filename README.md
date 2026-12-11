@@ -89,11 +89,26 @@ Lernpackete für nächstesmal:
 
 Lernpacket hausaufgabe:
 - simples .NET script schreiben welches den Notifier als Windows-Forms-App mit Timer umsetzt
-(File name ist : SportsNotifierForms.cs)
+(File name ist : SportsNotifierForms/SportsNotifierForms.cs)
 
 Lernpacket hausaufgabe für nächstesmal:
 - simples .NET script schreiben welches mit HtmlAgilityPack ein Resultat aus einem HTML-String liest
 (File name ist : ParseMitHtmlAgilityPack.cs)
+
+**11.12.2026**
+Mit KI-Unterstützung habe ich heute die drei Lernpakete vom 04.12 umgesetzt. Als echte Datenquelle benutze ich jetzt die kostenlose API von TheSportsDB (Test-Key `123`), sie liefert JSON mit den letzten Spielen der Premier League und der NBA. Die App erkennt selber, ob eine URL JSON oder HTML zurückgibt. HTML wird jetzt mit HtmlAgilityPack in Text umgewandelt statt mit Regex. Damit ich die Logik testen kann, habe ich das Projekt aufgeteilt: `SportsNotifier.Core` (Logik), `SportsNotifierForms` (Fenster) und `SportsNotifier.Tests` (6 xUnit-Tests). Die Tests laufen auch auf Linux mit `dotnet test SportsNotifier.Tests`.
+
+Lernpacket hausaufgabe:
+- simples .NET script schreiben welches mit HtmlAgilityPack ein Resultat aus einem HTML-String liest
+(File name ist : ParseMitHtmlAgilityPack.cs)
+
+Arbeitspakete als Hausaufgabe bis 18.12 (6 AP, siehe `Arbeitspakete.md`):
+- Verlauf: gesendete Resultate in einer Datei `verlauf.csv` speichern und beim Start wieder einlesen
+- Nur neue Resultate per Email schicken (mit dem Verlauf vergleichen)
+- Echte Email verschicken (SMTP mit Login), Passwort aus einer Umgebungsvariable statt aus der JSON-Datei
+- Lieblingsteams als Liste in der App eintragen und nur deren Spiele anzeigen
+- App auf Windows testen und einen Screenshot für das README machen
+- Projektabschluss vorbereiten: Abschnitt `## fertiges Projekt` und Reflexion im README
 
 ---
 
@@ -122,9 +137,23 @@ Der Notifier folgt nun einem sauberen Ablauf:
 - **JsonSerializer**: liest die Datei beim Start ein — neue Spiele ohne Neu-Kompilieren
 - **Alte Datei bleibt**: `SportsNotifier.cs` bleibt als Referenz erhalten
 
+### SportsNotifierForms — Windows-Forms-App mit Tests
+```
+SportsNotifier.Core/     Logik: Config, API/HTML holen, parsen, Email
+SportsNotifierForms/     Fenster im Schwarz-Weiss-Stil (nur Windows)
+SportsNotifier.Tests/    xUnit-Tests für die Logik
+```
+- **Starten (Windows):** `dotnet run --project SportsNotifierForms`
+- **Tests (Windows/Linux):** `dotnet test SportsNotifier.Tests`
+- **Datenquelle:** TheSportsDB-API, z. B. `https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=4328` (Premier League)
+- **Config:** `appsettings.json` wird beim ersten Start neben der `.exe` angelegt
+
 ### Offene Punkte aus den Lernnotizen
 - [x] Konfiguration auslagern (`appsettings.json`) — erledigt am 27.11.2026
 - [x] Timer für regelmässige Ausführung hinzufügen — erledigt am 04.12.2026 (Windows-Forms-App)
-- [ ] Regex-Muster für spezifische Sport-Websites erweitern (`Mehrere Spiele unterstützen`)
+- [x] Echte Datenquelle (TheSportsDB-API) — erledigt am 11.12.2026
+- [x] HTML mit HtmlAgilityPack lesen statt Regex — erledigt am 11.12.2026
+- [x] xUnit-Tests für den Parser — erledigt am 11.12.2026
+- [ ] Verlauf in Datei speichern und nur neue Resultate mailen
 
 Die individuellen Lerndateien (`FetchSportsPage.cs`, `ParseResult.cs`, `SendEmail.cs`, `SendResultEmail.cs`) bleiben als Referenz für den schrittweisen Lernweg erhalten.
