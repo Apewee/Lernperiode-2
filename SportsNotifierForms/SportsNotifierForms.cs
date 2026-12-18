@@ -27,6 +27,7 @@ public class MainForm : Form
     private Config _config;
     private readonly List<string> _lastResults = new();
     private readonly System.Windows.Forms.Timer _timer = new();
+    private readonly History _history = new();
     private bool _busy;
 
     private readonly ListBox _lstSports = new();
@@ -34,6 +35,7 @@ public class MainForm : Form
     private readonly TextBox _txtUrl = new();
     private readonly TextBox _txtRegex = new();
     private readonly TextBox _txtLog = new();
+    private readonly TextBox _txtTeams = new();
     private readonly CheckBox _chkAuto = new();
     private readonly NumericUpDown _numInterval = new();
     private readonly Label _lblStatus = new();
@@ -56,7 +58,7 @@ public class MainForm : Form
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(920, 625);
+        ClientSize = new Size(920, 715);
 
         var header = new Label
         {
@@ -103,7 +105,16 @@ public class MainForm : Form
         logPanel.Controls.Add(_txtLog);
         Controls.Add(logPanel);
 
-        var controlPanel = new RusticPanel("STEUERUNG") { Location = new Point(20, 525), Size = new Size(880, 85), Font = Mono };
+        var teamsPanel = new RusticPanel("LIEBLINGSTEAMS (mit Komma, leer = alle)") { Location = new Point(20, 525), Size = new Size(880, 80), Font = Mono };
+        Style(_txtTeams);
+        _txtTeams.BorderStyle = BorderStyle.FixedSingle;
+        _txtTeams.Location = new Point(15, 38);
+        _txtTeams.Width = 680;
+        teamsPanel.Controls.Add(_txtTeams);
+        teamsPanel.Controls.Add(MakeButton("[ UEBERNEHMEN ]", 710, 31, 155, (s, e) => ApplyTeams()));
+        Controls.Add(teamsPanel);
+
+        var controlPanel = new RusticPanel("STEUERUNG") { Location = new Point(20, 615), Size = new Size(880, 85), Font = Mono };
 
         _btnFetch = MakeButton("[ RESULTATE HOLEN ]", 15, 30, 210, async (s, e) => await FetchAllAsync());
         _btnMail = MakeButton("[ E-MAIL SENDEN ]", 235, 30, 190, async (s, e) => await SendMailAsync());
@@ -144,6 +155,8 @@ public class MainForm : Form
         ResumeLayout(false);
 
         _config = LoadConfig();
+        _txtTeams.Text = string.Join(", ", _config.FavoriteTeams);
+        LoadHistory();
         _numInterval.Value = Math.Clamp(_config.IntervalMinutes, 1, 1440);
         _timer.Tick += async (s, e) => await AutoRunAsync();
         RefreshList();
@@ -166,6 +179,28 @@ public class MainForm : Form
         }
     }
 
+    private void LoadHistory()
+    {
+        try
+        {
+            _history.Load();
+            Log($"Verlauf geladen: {_history.Entries.Count} Resultat(e) schon gesendet.");
+        }
+        catch (Exception ex)
+        {
+            Log($"! verlauf.csv konnte nicht gelesen werden: {ex.Message}");
+        }
+    }
+
+    private void ApplyTeams()
+    {
+        _config.FavoriteTeams = Notifier.ParseTeams(_txtTeams.Text);
+        _txtTeams.Text = string.Join(", ", _config.FavoriteTeams);
+        Log(_config.FavoriteTeams.Count == 0
+            ? "~ Keine Lieblingsteams: alle Spiele werden angezeigt."
+            : $"~ Lieblingsteams: {string.Join(", ", _config.FavoriteTeams)}");
+    }
+
     private async Task FetchAllAsync()
     {
         if (_busy) return;
@@ -185,7 +220,9 @@ public class MainForm : Form
                 List<string> lines;
                 try
                 {
-                    lines = await Notifier.FetchResultsAsync(sport);
+                    lines = Notifier.FilterByTeams(await Notifier.FetchResultsAsync(sport), _config.FavoriteTeams);
+                    if (lines.Count == 0)
+                        lines.Add($"{sport.Name}: keine Spiele der Lieblingsteams");
                 }
                 catch (Exception ex)
                 {
@@ -213,11 +250,19 @@ public class MainForm : Form
             return;
         }
 
+        List<string> newResults = _history.FilterNew(_lastResults);
+        if (newResults.Count == 0)
+        {
+            Log("= Keine neuen Resultate, keine E-Mail gesendet.");
+            return;
+        }
+
         SetBusy(true, "SENDE ...");
         try
         {
-            await Notifier.SendEmailAsync(_config.Email, _lastResults);
-            Log($"@ E-Mail an {_config.Email.To} gesendet.");
+            await Notifier.SendEmailAsync(_config.Email, newResults);
+            _history.Add(newResults);
+            Log($"@ {newResults.Count} neue(s) Resultat(e) an {_config.Email.To} gesendet.");
         }
         catch (Exception ex)
         {

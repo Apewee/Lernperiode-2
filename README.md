@@ -110,6 +110,12 @@ Arbeitspakete als Hausaufgabe bis 18.12 (6 AP, siehe `Arbeitspakete.md`):
 - App auf Windows testen und einen Screenshot für das README machen
 - Projektabschluss vorbereiten: Abschnitt `## fertiges Projekt` und Reflexion im README
 
+**18.12.2026**
+Heute habe ich die Arbeitspakete 5 bis 8 und 10 umgesetzt. Die App speichert jetzt jedes gesendete Resultat in `verlauf.csv` und liest die Datei beim Start wieder ein. Beim Email-Senden werden die Resultate mit dem Verlauf verglichen und nur neue verschickt. Für einen echten Email-Server kann man in der `appsettings.json` einen Benutzer eintragen, das Passwort kommt aus der Umgebungsvariable `SPORTSNOTIFIER_SMTP_PASSWORD` und steht so nicht im Repo. Im neuen Feld LIEBLINGSTEAMS kann man Teams mit Komma eintragen, dann werden nur deren Spiele angezeigt. Dazu gibt es 4 neue xUnit-Tests (jetzt 10). Unten steht der Abschnitt „fertiges Projekt“ mit meiner Reflexion.
+
+Offen:
+- AP 9: App auf Windows testen und Screenshot einfügen
+
 ---
 
 ## Projektstatus
@@ -147,6 +153,8 @@ SportsNotifier.Tests/    xUnit-Tests für die Logik
 - **Tests (Windows/Linux):** `dotnet test SportsNotifier.Tests`
 - **Datenquelle:** TheSportsDB-API, z. B. `https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=4328` (Premier League)
 - **Config:** `appsettings.json` wird beim ersten Start neben der `.exe` angelegt
+- **Verlauf:** `verlauf.csv` neben der `.exe`, darin stehen alle schon gesendeten Resultate
+- **Echte Email:** in `appsettings.json` unter `Email` die Werte `SmtpHost`, `SmtpPort` und `User` eintragen, Passwort als Umgebungsvariable `SPORTSNOTIFIER_SMTP_PASSWORD` setzen
 
 ### Offene Punkte aus den Lernnotizen
 - [x] Konfiguration auslagern (`appsettings.json`) — erledigt am 27.11.2026
@@ -154,6 +162,57 @@ SportsNotifier.Tests/    xUnit-Tests für die Logik
 - [x] Echte Datenquelle (TheSportsDB-API) — erledigt am 11.12.2026
 - [x] HTML mit HtmlAgilityPack lesen statt Regex — erledigt am 11.12.2026
 - [x] xUnit-Tests für den Parser — erledigt am 11.12.2026
-- [ ] Verlauf in Datei speichern und nur neue Resultate mailen
+- [x] Verlauf in Datei speichern und nur neue Resultate mailen — erledigt am 18.12.2026
+- [x] Echte Email mit Login (Passwort aus Umgebungsvariable) — erledigt am 18.12.2026
+- [x] Lieblingsteams filtern — erledigt am 18.12.2026
+- [ ] Screenshot der App auf Windows
 
 Die individuellen Lerndateien (`FetchSportsPage.cs`, `ParseResult.cs`, `SendEmail.cs`, `SendResultEmail.cs`) bleiben als Referenz für den schrittweisen Lernweg erhalten.
+
+---
+
+## fertiges Projekt
+
+### Sportresultats-Notifier
+Eine Windows-Forms-App im schwarz-weissen Stil, die automatisch Sportresultate holt und per Email verschickt.
+
+*(Screenshot folgt: AP 9, App auf Windows starten und Bild als `screenshot.png` hochladen)*
+
+**Was die App kann:**
+- Resultate von der kostenlosen TheSportsDB-API holen (z. B. Premier League, NBA) oder aus einer HTML-Seite lesen (HtmlAgilityPack / Regex)
+- Sportarten mit Name und URL direkt im Fenster hinzufügen, ändern, löschen und in `appsettings.json` speichern
+- Lieblingsteams eintragen und nur deren Spiele anzeigen
+- Resultate per Email schicken, aber nur die neuen (Verlauf in `verlauf.csv`)
+- Automatisch alle X Minuten holen und senden (Timer)
+- Echte Email-Server mit Login, das Passwort kommt aus einer Umgebungsvariable
+
+**Aufbau:**
+| Ordner / Datei | Inhalt |
+|---|---|
+| `SportsNotifier.Core/` | Logik: Konfiguration, Verlauf, API und HTML lesen, Parsen, Email |
+| `SportsNotifierForms/` | Fenster (Windows Forms) |
+| `SportsNotifier.Tests/` | 10 xUnit-Tests |
+| `*.cs` im Hauptordner | meine Lernschritte vom 16.10 bis 11.12 |
+
+**Starten:**
+```
+dotnet run --project SportsNotifierForms   # App (nur Windows)
+dotnet test SportsNotifier.Tests           # Tests (Windows und Linux)
+```
+
+**Was ich in dieser Lernperiode geübt habe:**
+- **Listen und Arrays:** Sportarten, Resultate, Lieblingsteams und Verlauf sind Listen, `Split` liefert Arrays
+- **Dateien lesen und schreiben:** `appsettings.json` (JSON) und `verlauf.csv`
+- **Funktionen:** Die Logik ist in kleine Methoden aufgeteilt (`ParseResult`, `ParseApiJson`, `FilterByTeams`, `FilterNew` ...), die man einzeln testen kann
+- **Probleme in C#-Logik übertragen:** von „ich will Resultate per Email“ bis zu einer App mit Timer und Tests
+
+### Reflexion
+Am Anfang habe ich das Projekt in kleine Schritte aufgeteilt: Zuerst eine Email verschicken, dann eine Seite holen, dann das Resultat herauslesen und am Schluss alles zusammenfügen. Das hat gut funktioniert, weil ich jeden Schritt einzeln ausprobieren konnte und die Dateien als Lernweg im Repo geblieben sind.
+
+Schwierig war das Herauslesen der Resultate. Mit Regex direkt auf dem HTML hat es nie richtig funktioniert, weil auch HTML-Tags und andere Zahlen gefunden wurden. Viel besser ging es mit einer echten API, die JSON zurückgibt. Daraus habe ich gelernt, zuerst zu schauen, ob es eine API gibt, bevor man eine Webseite ausliest.
+
+Ab dem 04.12 ist das Projekt stark gewachsen: zuerst die Windows-Forms-App, dann die Aufteilung in Core/Forms/Tests und am Schluss Verlauf, Lieblingsteams und echte Emails. Dabei habe ich gemerkt, wie wichtig es ist, die Logik in kleine Funktionen aufzuteilen, damit man sie einzeln testen und verstehen kann.
+
+Nicht so gut lief meine Dokumentation: Am 26.10 habe ich vergessen zu committen, und zwischen dem 09.11 und dem 27.11 fehlen Einträge. Ausserdem arbeite ich meistens auf Linux und konnte die Windows-Forms-App deshalb lange nicht selber starten.
+
+Für die nächste Lernperiode nehme ich mir vor, nach jeder Sitzung sofort zu committen, meine Arbeit regelmässiger zu dokumentieren und eine Plattform zu wählen, auf der ich mein Programm auch testen kann.

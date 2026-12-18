@@ -13,6 +13,7 @@ public class Config
     public List<Sport> Sports { get; set; } = new();
     public EmailSettings Email { get; set; } = new();
     public int IntervalMinutes { get; set; } = 30;
+    public List<string> FavoriteTeams { get; set; } = new();
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
@@ -68,12 +69,69 @@ public class EmailSettings
     public string To { get; set; } = "user@example.com";
     public string SmtpHost { get; set; } = "localhost";
     public int SmtpPort { get; set; } = 1025;
+    public string User { get; set; } = "";
+}
+
+public class History
+{
+    private readonly List<string> _entries = new();
+
+    public History(string? filePath = null)
+    {
+        FilePath = filePath ?? Path.Combine(AppContext.BaseDirectory, "verlauf.csv");
+    }
+
+    public string FilePath { get; }
+
+    public IReadOnlyList<string> Entries => _entries;
+
+    public void Load()
+    {
+        _entries.Clear();
+        if (!File.Exists(FilePath))
+            return;
+
+        foreach (string row in File.ReadAllLines(FilePath))
+        {
+            string[] parts = row.Split(';', 2);
+            if (parts.Length == 2 && parts[1].Length > 0)
+                _entries.Add(parts[1]);
+        }
+    }
+
+    public List<string> FilterNew(IEnumerable<string> results)
+    {
+        var newResults = new List<string>();
+        foreach (string result in results)
+        {
+            string clean = Clean(result);
+            if (!_entries.Contains(clean) && !newResults.Contains(clean))
+                newResults.Add(clean);
+        }
+        return newResults;
+    }
+
+    public void Add(IEnumerable<string> results)
+    {
+        var rows = new List<string>();
+        foreach (string result in results)
+        {
+            string clean = Clean(result);
+            _entries.Add(clean);
+            rows.Add($"{DateTime.Now:yyyy-MM-dd HH:mm};{clean}");
+        }
+        File.AppendAllLines(FilePath, rows);
+    }
+
+    private static string Clean(string text) => text.Replace(';', ',').Replace('\n', ' ').Replace('\r', ' ');
 }
 
 public static class Notifier
 {
     public const string DefaultPattern =
         @"(?<home>[\p{L}.]+(?: [\p{L}.]+)?)\s+(?<hg>\d{1,3})\s*[-:]\s*(?<ag>\d{1,3})\s+(?<away>[\p{L}.]+(?: [\p{L}.]+)?)";
+
+    public const string PasswordVariable = "SPORTSNOTIFIER_SMTP_PASSWORD";
 
     private static readonly HttpClient Client = CreateClient();
 
@@ -141,6 +199,38 @@ public static class Notifier
         };
     }
 
+    public static List<string> ParseTeams(string text)
+    {
+        var teams = new List<string>();
+        foreach (string part in text.Split(','))
+        {
+            string team = part.Trim();
+            if (team.Length > 0 && !teams.Contains(team, StringComparer.OrdinalIgnoreCase))
+                teams.Add(team);
+        }
+        return teams;
+    }
+
+    public static List<string> FilterByTeams(List<string> lines, List<string> teams)
+    {
+        if (teams.Count == 0)
+            return lines;
+
+        var filtered = new List<string>();
+        foreach (string line in lines)
+        {
+            foreach (string team in teams)
+            {
+                if (line.Contains(team, StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered.Add(line);
+                    break;
+                }
+            }
+        }
+        return filtered;
+    }
+
     public static string HtmlToText(string html)
     {
         var doc = new HtmlDocument();
@@ -190,7 +280,16 @@ public static class Notifier
         msg.Body = new TextPart("plain") { Text = string.Join(Environment.NewLine, lines) };
 
         using var smtp = new SmtpClient();
-        await smtp.ConnectAsync(settings.SmtpHost, settings.SmtpPort, SecureSocketOptions.StartTlsWhenAvailable);
+        await smtp.ConnectAsync(settings.SmtpHost, settings.SmtpPort, SecureSocketOptions.Auto);
+
+        if (settings.User.Length > 0)
+        {
+            string? password = Environment.GetEnvironmentVariable(PasswordVariable);
+            if (string.IsNullOrEmpty(password))
+                throw new InvalidOperationException($"Umgebungsvariable {PasswordVariable} ist nicht gesetzt.");
+            await smtp.AuthenticateAsync(settings.User, password);
+        }
+
         await smtp.SendAsync(msg);
         await smtp.DisconnectAsync(true);
     }

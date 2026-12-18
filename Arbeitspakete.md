@@ -9,9 +9,9 @@ Reihenfolge: 1 ✅ → 3 ✅ → 2 ✅ → 4 ✅
 
 ## Hausaufgabe bis 18.12.2026 (6 Arbeitspakete)
 
-5. **Verlauf speichern**: Gesendete Resultate in `verlauf.csv` schreiben und beim Start einlesen (Dateien lesen/schreiben).
-6. **Nur neue Resultate**: Neue Resultate mit dem Verlauf vergleichen und nur diese per Email schicken (Listen).
-7. **Echte Email**: SMTP mit Login (z. B. Gmail-App-Passwort), Passwort aus einer Umgebungsvariable lesen.
-8. **Lieblingsteams**: Liste von Teams in der App eintragen und nur deren Spiele anzeigen (Funktionen, Listen).
+5. ~~**Verlauf speichern**: Gesendete Resultate in `verlauf.csv` schreiben und beim Start einlesen (Dateien lesen/schreiben).~~ ✅ erledigt 18.12.2026
+6. ~~**Nur neue Resultate**: Neue Resultate mit dem Verlauf vergleichen und nur diese per Email schicken (Listen).~~ ✅ erledigt 18.12.2026
+7. ~~**Echte Email**: SMTP mit Login (z. B. Gmail-App-Passwort), Passwort aus einer Umgebungsvariable lesen.~~ ✅ erledigt 18.12.2026
+8. ~~**Lieblingsteams**: Liste von Teams in der App eintragen und nur deren Spiele anzeigen (Funktionen, Listen).~~ ✅ erledigt 18.12.2026
 9. **Testen und Screenshot**: App auf Windows ausprobieren, Screenshot ins README.
-10. **Projektabschluss**: Abschnitt `## fertiges Projekt` und Reflexion im README schreiben.
+10. ~~**Projektabschluss**: Abschnitt `## fertiges Projekt` und Reflexion im README schreiben.~~ ✅ erledigt 18.12.2026
